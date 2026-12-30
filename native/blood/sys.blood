@@ -1,0 +1,22 @@
+/// Narrow `extern service` declaring the exact C-ABI symbols exported by
+/// native/cpp (`fd_create`, `fd_detect`, `fd_destroy`). Callers outside this
+/// package can reach the native library only through the helpers in
+/// `detect.blood`, which validate sizes and NUL-terminate paths before crossing
+/// the boundary.
+///
+/// `shareable` assumes the OpenCV detector objects are used sequentially per
+/// handle; the C++ side keeps all mutable state inside the handle.
+namespace facees.detect
+
+pub shareable extern service Sys {
+    priv fn fd_create(@ptr path: [u8], score_threshold: f32) -> u64 = "fd_create";
+    priv fn fd_detect(
+        handle: u64,
+        @ptr rgb: [u8],
+        width: i32,
+        height: i32,
+        @ptr mut out: [FdBox],
+        max_boxes: i32,
+    ) -> i32 = "fd_detect";
+    priv fn fd_destroy(handle: u64) = "fd_destroy";
+}

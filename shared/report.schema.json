@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/facees/shared/report.schema.json",
+  "title": "facees detection report",
+  "description": "Emitted by the native Blood+C++ pipeline (facees.detect.Report); consumed by the web replay UI.",
+  "type": "object",
+  "required": ["width", "height", "faces"],
+  "properties": {
+    "width": { "type": "integer", "minimum": 1 },
+    "height": { "type": "integer", "minimum": 1 },
+    "faces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["x", "y", "w", "h", "score"],
+        "properties": {
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "w": { "type": "number", "exclusiveMinimum": 0 },
+          "h": { "type": "number", "exclusiveMinimum": 0 },
+          "score": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    }
+  }
+}

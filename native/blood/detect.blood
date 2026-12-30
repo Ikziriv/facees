@@ -1,0 +1,93 @@
+/// Safe Blood wrapper over `Sys` (the native `libfacedetect` C ABI):
+/// validates frame dimensions and buffer sizes, NUL-terminates the model path,
+/// and ties detector lifetime to a `linear` `Detector` that must be consumed
+/// by `close`.
+namespace facees.detect
+
+/// One detected face in pixel coordinates. `@repr(C)` pins the layout to the
+/// `FdBox` struct in `native/cpp/include/facedetect.h` (5 * f32 = 20 bytes).
+@repr(C)
+@derive(Copy, std.Json)
+pub struct FdBox {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    pub score: f32,
+}
+
+pub enum DetectError {
+    CreateFailed { path: str },
+    BadFrame,
+    DetectFailed,
+}
+
+/// Opaque native detector. `linear` so it must be consumed exactly once via
+/// `close` — a dropped `Detector` is a compile error, not a leak.
+pub linear struct Detector {
+    priv handle: u64,
+}
+
+priv const I32_MAX: u64 = 2_147_483_647u64
+
+/// Loads the YuNet ONNX model. `score_threshold` in (0, 1].
+pub fn create(model_path: str, score_threshold: f32) -> Detector
+    needs { Sys }
+    fails { DetectError }
+{
+    let path = std.bytes.of_str(model_path)
+    path.push(0u8) // C expects NUL-terminated
+    let h = Sys.fd_create(path, score_threshold)
+    if h == 0u64 { fail .CreateFailed { path: model_path.clone() } }
+    Detector { handle: h }
+}
+
+/// Runs detection on packed RGB pixels (`width * height * 3` bytes) and
+/// returns up to `max_faces` boxes.
+pub fn detect(d: Detector, rgb: [u8], width: u64, height: u64, max_faces: u64) -> Vec<FdBox>
+    needs { Sys }
+    fails { DetectError }
+{
+    if width == 0u64 || height == 0u64 || width > I32_MAX || height > I32_MAX || max_faces == 0u64 || max_faces > I32_MAX {
+        fail .BadFrame
+    }
+    if rgb.len() != width * height * 3u64 { fail .BadFrame }
+    let out = Vec.filled<FdBox>(max_faces, FdBox { x: 0.0, y: 0.0, w: 0.0, h: 0.0, score: 0.0 })
+    let n = Sys.fd_detect(d.handle, rgb, width.to_i32(), height.to_i32(), mut out, max_faces.to_i32())
+    if n < 0i32 { fail .DetectFailed }
+    out.slice(0u64, n.to_u64())
+}
+
+/// Releases the native detector. Consumes the linear handle.
+pub fn close(move d: Detector) needs { Sys } {
+    let Detector { handle } = move d
+    Sys.fd_destroy(handle)
+}
+
+/// JSON report shape emitted by the CLI.
+@derive(std.Json)
+pub struct Report {
+    pub width: u64,
+    pub height: u64,
+    pub faces: Vec<FaceJson>,
+}
+
+@derive(Copy, std.Json)
+pub struct FaceJson {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub score: f64,
+}
+
+pub fn to_report(boxes: [FdBox], width: u64, height: u64) -> Report {
+    let faces: Vec<FaceJson> = []
+    for b in boxes {
+        faces.push(FaceJson {
+            x: b.x.to_f64(), y: b.y.to_f64(), w: b.w.to_f64(), h: b.h.to_f64(),
+            score: b.score.to_f64(),
+        })
+    }
+    Report { width, height, faces }
+}

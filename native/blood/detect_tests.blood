@@ -1,0 +1,30 @@
+/// Tests for the pure-Blood parts (PPM decode, JSON shape) — no native lib
+/// needed to type-check; `blood test` still links `Sys` symbols, so run it
+/// once `libfacedetect` is built.
+namespace facees.detect
+
+priv fn ppm_bytes() -> Vec<u8> {
+    let data = std.bytes.of_str("P6\n# comment\n2 1\n255\n")
+    for _ in 0..6u64 { data.push(200u8) }
+    data
+}
+
+test "parse minimal ppm" {
+    let img = parse_ppm(ppm_bytes())?
+    assert img.width == 2u64
+    assert img.height == 1u64
+    assert img.pixels.len() == 6u64
+}
+
+test "bad magic fails" {
+    let bad = std.bytes.of_str("P3\n2 1\n255\n000000")
+    let r: Option<Ppm> = try parse_ppm(bad)
+    assert r is .None
+}
+
+test "report json encodes" {
+    let boxes: Vec<FdBox> = [FdBox { x: 1.0, y: 2.0, w: 3.0, h: 4.0, score: 0.9 }]
+    let json = std.json.encode(to_report(boxes, 2u64, 1u64))
+    assert json.contains("\"faces\"")
+    assert json.contains("\"score\"")
+}

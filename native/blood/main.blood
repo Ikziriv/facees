@@ -1,0 +1,28 @@
+/// facees CLI: `blood run -- <image.ppm> [model.onnx] [max_faces]`
+/// Prints a JSON detection report on stdout.
+namespace facees.detect
+
+pub fn main()
+    fails { std.sys.IoError, std.Malformed, std.Overflow, DetectError }
+{
+    provide { std.sys.Host, Sys } {
+        let args = std.os.args()
+        let image_path = args.get_cloned(0) ?? "face.ppm"
+        let model_path = args.get_cloned(1) ?? "../models/face_detection_yunet_2023mar.onnx"
+        let max_faces = match args.get_view(2) {
+            .Some(s) => std.num.parse_u64(s)?,
+            .None => 16u64,
+        }
+
+        let data = std.sys.Fs.read(image_path)?
+        let img = parse_ppm(data)?
+
+        let det = create(model_path, 0.7f32)?
+        let res = try detect(det, img.pixels, img.width, img.height, max_faces)
+        close(move det)
+        let boxes = res?
+
+        let json = std.json.encode(to_report(boxes, img.width, img.height))
+        std.sys.Stdio.write_out(std.bytes.of_str("${json}\n"))?
+    }
+}

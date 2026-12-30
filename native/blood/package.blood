@@ -1,0 +1,33 @@
+/// `facees.detect`: face detection CLI — Blood orchestration over the
+/// `libfacedetect` C++ static library (native/cpp, OpenCV YuNet).
+///
+/// Trust boundary: `ffi` links trusted native C++ code (OpenCV) which executes
+/// with host process privileges; Blood does not sandbox foreign libraries.
+/// Build the C++ library first (see ../cpp/CMakeLists.txt) and drop
+/// `facedetect.lib` / `libfacedetect.a` into `lib/` (or point the toolchain at
+/// it via `LIB` / `LIBRARY_PATH`).
+Package {
+    name: "facees.detect"
+    src: "."
+    entry: "facees.detect.main"
+    caps: [.Fs, .Env, .Stdio]
+    ffi: Ffi {
+        symbols: [
+            "fd_create",
+            "fd_detect",
+            "fd_destroy",
+        ]
+        common: Link {
+            lib_dirs: ["lib"]
+        }
+        windows: Link {
+            libs: ["facedetect"]
+        }
+        linux: Link {
+            libs: ["facedetect"]
+        }
+        macos: Link {
+            libs: ["facedetect"]
+        }
+    }
+}
