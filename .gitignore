@@ -1,4 +1,7 @@
 node_modules/
+dist/
+.wrangler/
+.dev.vars
 docs/.vitepress/dist/
 docs/.vitepress/cache/
 nul

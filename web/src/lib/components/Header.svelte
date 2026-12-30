@@ -11,9 +11,17 @@
   let { live = false, focus = false, idle = false, onToggleFocus }: Props = $props()
 
   const isDark = $derived(theme.resolved === 'dark')
+
+  let scrolled = $state(false)
+  const onScroll = () => (scrolled = window.scrollY > 8)
 </script>
 
-<header class={['site-header', idle && 'site-header--idle']} inert={idle}>
+<svelte:window onscroll={onScroll} />
+
+<header
+  class={['site-header', idle && 'site-header--idle', scrolled && 'site-header--scrolled']}
+  inert={idle}
+>
   <div class="header-inner">
     <div class="brand-group">
       <a
@@ -56,6 +64,27 @@
         <span class="status-dot" aria-hidden="true"></span>
         <span>{live ? 'LIVE' : 'LAB · 01'}</span>
       </span>
+
+      <a
+        href="https://github.com/Ikziriv/facees"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="icon-btn"
+        aria-label="Facees on GitHub"
+        title="github.com/Ikziriv/facees"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+          ></path>
+        </svg>
+      </a>
 
       {#if onToggleFocus}
         <button
@@ -168,6 +197,13 @@
     pointer-events: none;
   }
 
+  /* Scrolled: stronger separation once content passes under the glass bar */
+  .site-header--scrolled {
+    background: color-mix(in srgb, var(--bg-primary) 88%, transparent);
+    border-bottom-color: var(--border-primary);
+    box-shadow: 0 8px 28px -18px rgb(0 0 0 / 0.55);
+  }
+
   .header-inner {
     /* Aligns exactly with the .studio body column at every viewport width */
     max-width: 76rem;
@@ -278,6 +314,7 @@
   .header-actions {
     display: flex;
     align-items: center;
+    flex: none;
     gap: 0.625rem;
   }
 
@@ -285,6 +322,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
+    flex: none;
     padding: 0.3rem 0.7rem;
     border-radius: 9999px;
     border: 1px solid var(--border-primary);
@@ -292,6 +330,7 @@
     font-size: 0.6875rem;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     color: var(--text-secondary);
     background: var(--bg-surface-subtle);
   }
@@ -317,6 +356,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex: none;
     width: 2.75rem;
     height: 2.75rem;
     border-radius: 9999px;
@@ -342,11 +382,29 @@
     }
   }
 
-  /* Canonical phone breakpoint (matches .studio) */
+  /* Canonical phone breakpoint (matches .studio):
+     shed the crumb, separator and tagline so brand + actions never collide */
   @media (max-width: 640px) {
-    .crumb-parent,
-    .crumb-slash {
+    .header-inner {
+      gap: 0.75rem;
+    }
+
+    .crumb,
+    .crumb-sep,
+    .brand-tagline {
       display: none;
+    }
+
+    .status-pill {
+      padding-inline: 0.55rem;
+    }
+  }
+
+  /* Very narrow handsets: two-line tagline space is already gone, keep the
+     brand name legible at the expense of nothing else */
+  @media (max-width: 380px) {
+    .brand-logo {
+      width: 2.1rem;
     }
   }
 

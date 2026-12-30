@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test src/**/*.test.ts",
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
+    "deploy": "npm run build && wrangler deploy",
     "tauri": "tauri"
   },
   "devDependencies": {
@@ -20,7 +21,8 @@
     "svelte": "^5.62.0",
     "svelte-check": "^4.8.1",
     "typescript": "~6.0.3",
-    "vite": "^8.4.5"
+    "vite": "^8.4.5",
+    "wrangler": "^4.177.0"
   },
   "dependencies": {
     "@fontsource-variable/cormorant-garamond": "^6.0.1",

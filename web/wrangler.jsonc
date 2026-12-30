@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "facees",
+  "compatibility_date": "2026-12-17",
+  // Static-assets-only Worker — the app is 100% client-side (WASM + WebGL),
+  // no worker script needed
+  "assets": {
+    "directory": "./dist",
+    // No client-side router today, but keeps deep links safe if one lands later
+    "not_found_handling": "single-page-application"
+  },
+  // Keeps a facees.<account>.workers.dev URL as a fallback alongside the domain
+  "workers_dev": true,
+  "routes": [{ "pattern": "facees.ikziriv.com", "custom_domain": true }]
+}

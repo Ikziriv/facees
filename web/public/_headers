@@ -1,0 +1,10 @@
+# Vite content-hashes everything in dist/assets — safe to cache forever
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Vendored runtime + models are copied verbatim (no content hash) —
+# cache a week so a vendor bump propagates without a year of stale bytes
+/wasm/*
+  Cache-Control: public, max-age=604800
+/models/*
+  Cache-Control: public, max-age=604800
